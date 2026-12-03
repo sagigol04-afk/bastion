@@ -45,6 +45,6 @@ python3 bastion.py --disable-timer
 - `history.json`: one entry per full scan (score, counts, new alerts)
 - `fixes.json`: applied fixes and their undo commands
 - `reports/`: Markdown reports from **Export report**
-- `site/index.html`: product landing page
+- `docs/index.html`: product landing page
 
 Runtime files are git-ignored.
