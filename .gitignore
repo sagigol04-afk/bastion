@@ -1,0 +1,8 @@
+audit.log
+bastion.log
+fixes.json
+history.json
+__pycache__/
+reports/
+state.json
+*.tmp

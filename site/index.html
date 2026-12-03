@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bastion: Security Agent Harness</title>
+<meta name="description" content="Bastion runs security agents on your Linux machines. They triage what is exploitable, find the owner, and fix it after you approve.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0B0B; --bg2:#111; --card:#141414; --line:#232323; --text:#EDEDED; --muted:#8A8A8A;
+  --g:#76B900; --g2:#8BD400; --crit:#FF3B3B; --high:#FF8A00; --med:#FFC400; --low:#4FC3F7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.mono{font-family:"JetBrains Mono",monospace}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:4px}
+.logo svg{width:26px;height:26px}
+.links{display:flex;gap:28px;font-size:14px;color:#BDBDBD}
+.links a:hover{color:var(--g)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;font-weight:800;font-size:14px;border:1px solid var(--line);transition:.15s}
+.btn.primary{background:var(--g);color:#000;border-color:var(--g)}
+.btn.primary:hover{background:var(--g2)}
+.btn.ghost:hover{border-color:var(--g);color:var(--g)}
+
+/* hero */
+.hero{position:relative;padding:110px 0 90px;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:0;background:
+  linear-gradient(var(--line) 1px,transparent 1px) 0 0/48px 48px,
+  linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/48px 48px;
+  mask:radial-gradient(ellipse at 70% 30%,#000 10%,transparent 70%);opacity:.55}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+.tag{display:inline-block;font:600 12px "JetBrains Mono";color:var(--g);border:1px solid #2c4300;background:#121a00;padding:5px 10px;letter-spacing:1px;margin-bottom:22px}
+h1{font-size:clamp(38px,5.4vw,64px);line-height:1.04;font-weight:900;letter-spacing:-1.5px}
+h1 em{font-style:normal;color:var(--g)}
+.lead{color:#BDBDBD;font-size:19px;margin:22px 0 34px;max-width:540px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+
+/* terminal */
+.term{background:#070707;border:1px solid var(--line);border-top:3px solid var(--g);box-shadow:0 30px 80px -20px rgba(118,185,0,.25)}
+.term-bar{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.term-bar i{width:10px;height:10px;border-radius:50%;background:#2a2a2a}
+.term-body{padding:16px 18px;font:12.5px/1.75 "JetBrains Mono";min-height:300px;color:#BDBDBD}
+.term-body .ts{color:#4b4b4b}.term-body .ag{color:var(--g);font-weight:600}
+.term-body .w{color:var(--high)}.term-body .ok{color:var(--g)}
+.cursor{display:inline-block;width:8px;height:14px;background:var(--g);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ticker */
+.ticker{border-block:1px solid var(--line);background:#000;overflow:hidden;white-space:nowrap}
+.ticker div{display:inline-block;padding:14px 0;animation:scroll 40s linear infinite;font:600 13px "JetBrains Mono";color:var(--muted)}
+.ticker span{margin:0 28px}.ticker b{color:var(--g)}
+@keyframes scroll{to{transform:translateX(-50%)}}
+
+/* sections */
+section{padding:100px 0}
+.eyebrow{font:600 12px "JetBrains Mono";color:var(--g);letter-spacing:3px;margin-bottom:14px}
+h2{font-size:clamp(30px,3.6vw,44px);font-weight:900;letter-spacing:-1px;line-height:1.1;max-width:720px}
+.sub{color:var(--muted);max-width:620px;margin-top:14px}
+
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}
+.card{background:var(--card);border:1px solid var(--line);padding:26px;position:relative;transition:.2s}
+.card:hover{border-color:#3a5a00;transform:translateY(-3px)}
+.card:before{content:"";position:absolute;left:0;top:0;height:3px;width:40px;background:var(--g)}
+.card h3{font-size:18px;font-weight:800;margin:14px 0 8px}
+.card p{color:var(--muted);font-size:14.5px}
+.card ul{list-style:none;margin-top:14px;font:12px "JetBrains Mono";color:#A5A5A5}
+.card li:before{content:"→ ";color:var(--g)}
+.ico{width:38px;height:38px;display:grid;place-items:center;background:#121a00;border:1px solid #2c4300;color:var(--g)}
+.ico svg{width:20px;height:20px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:52px;border:1px solid var(--line)}
+.step{padding:30px 24px;border-right:1px solid var(--line);position:relative}
+.step:last-child{border-right:0}
+.step .n{font:600 13px "JetBrains Mono";color:var(--g)}
+.step h3{font-size:19px;font-weight:800;margin:10px 0}
+.step p{color:var(--muted);font-size:14.5px}
+
+/* findings mock */
+.mock{margin-top:48px;background:#070707;border:1px solid var(--line)}
+.mock-head{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.kpi{padding:18px 22px;border-right:1px solid var(--line)}
+.kpi:last-child{border-right:0}
+.kpi b{display:block;font-size:30px;font-weight:900}
+.kpi span{font:600 10px "JetBrains Mono";color:var(--muted);letter-spacing:2px}
+.row{display:grid;grid-template-columns:96px 60px 1fr 200px 170px;gap:12px;align-items:center;padding:13px 22px;border-bottom:1px solid #161616;font-size:14px}
+.row.h{font:600 11px "JetBrains Mono";color:var(--g);letter-spacing:1px}
+.sev{font:800 11px "JetBrains Mono";color:#000;padding:2px 7px;justify-self:start}
+.row .m{color:var(--muted);font-size:13px}
+
+/* principles */
+.principles{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:48px}
+.principles h3{font-size:17px;font-weight:800;margin-bottom:6px}
+.principles p{color:var(--muted);font-size:14.5px}
+.principles b{color:var(--g);font:600 12px "JetBrains Mono";display:block;margin-bottom:10px}
+
+/* cta */
+.final{text-align:center;border-top:1px solid var(--line);background:radial-gradient(ellipse at 50% 0%,#1b2a00 0,transparent 60%)}
+.final h2{margin:0 auto}
+.final .sub{margin:16px auto 34px}
+.install{display:inline-block;margin-top:26px;background:#070707;border:1px solid var(--line);padding:14px 20px;font:13px "JetBrains Mono";color:#BDBDBD;text-align:left}
+.install span{color:var(--g)}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media (max-width:900px){
+  .hero .wrap,.grid,.principles{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr 1fr}.step:nth-child(2){border-right:0}.step{border-bottom:1px solid var(--line)}
+  .links{display:none}
+  .row{grid-template-columns:86px 1fr}.row>:nth-child(2),.row>:nth-child(4),.row>:nth-child(5){display:none}
+  .mock-head{grid-template-columns:1fr 1fr}
+}
+@media (max-width:520px){.steps{grid-template-columns:1fr}.step{border-right:0}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M12 2 3 6v6c0 5 3.8 9.3 9 10 5.2-.7 9-5 9-10V6l-9-4Z" stroke="#76B900" stroke-width="2"/><path d="m8 12 3 3 5-6" stroke="#76B900" stroke-width="2"/></svg>
+    BASTION
+  </a>
+  <div class="links"><a href="#agents">Agents</a><a href="#how">How it works</a><a href="#console">Console</a><a href="#trust">Trust</a></div>
+  <a class="btn primary" href="#get">Get Bastion</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <span class="tag">// SECURITY AGENT HARNESS</span>
+    <h1>Agents that <em>find it</em>,<br>prove it, and <em>fix it</em>.</h1>
+    <p class="lead">Bastion runs a crew of security agents on your Linux machines. They check what is actually exploitable, route each finding to the person who owns it, and ship a verified fix after you approve.</p>
+    <div class="cta">
+      <a class="btn primary" href="#get">▶ Run your first scan</a>
+      <a class="btn ghost" href="#how">See how it works</a>
+    </div>
+  </div>
+  <div class="term">
+    <div class="term-bar"><i></i><i></i><i></i></div>
+    <div class="term-body" id="term"></div>
+  </div>
+</div></header>
+
+<div class="ticker"><div id="tick"></div></div>
+
+<section id="agents"><div class="wrap">
+  <div class="eyebrow">THE CREW</div>
+  <h2>Six specialist agents. One harness.</h2>
+  <p class="sub">Each agent knows its domain and only reads the system. Nothing changes until you approve the exact fix command.</p>
+  <div class="grid">
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
+      <h3>Network Exposure</h3><p>Maps every listening port and checks whether the network can actually reach it.</p>
+      <ul><li>bind address analysis</li><li>host firewall state</li><li>risky services (Redis, SMB, Telnet…)</li></ul></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+      <h3>Patch &amp; Posture</h3><p>Lists security updates that aren't installed, reboots that are pending, and disk space that would stop logging.</p>
+      <ul><li>security vs. regular updates</li><li>stale package index</li><li>disk headroom</li></ul></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="1"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+      <h3>SSH Hardening</h3><p>Compares the active sshd configuration with a hardening baseline, using the first-match rules that sshd itself follows.</p>
+      <ul><li>root &amp; password login</li><li>empty passwords</li><li>auth attempts, X11</li></ul></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M17 11l2 2 4-4"/></svg></div>
+      <h3>Identity &amp; Access</h3><p>Compares real privileges with your onboarding records to catch privilege drift and accounts nobody owns.</p>
+      <ul><li>sudo / docker drift</li><li>expired contractors</li><li>unowned accounts</li></ul></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></svg></div>
+      <h3>Secrets &amp; Permissions</h3><p>Finds credential files and private keys that other users can read. It checks file names and permissions only and never opens the files.</p>
+      <ul><li>world-readable secrets</li><li>~/.ssh hygiene</li><li>/etc/shadow integrity</li></ul></div>
+    <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg></div>
+      <h3>Threat Hunter</h3><p>Looks for signs of an attack in progress: password guessing, accounts created outside onboarding, and persistence.</p>
+      <ul><li>SSH brute-force sources</li><li>binaries running from /tmp</li><li>malicious cron, rogue SUID</li></ul></div>
+  </div>
+</div></section>
+
+<section id="how" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">HOW IT WORKS</div>
+  <h2>From noise to a verified fix in four laps.</h2>
+  <div class="steps">
+    <div class="step"><div class="n">01 / OBSERVE</div><h3>Agents scan</h3><p>Read-only agents collect evidence from sockets, configs, logs, processes and permissions.</p></div>
+    <div class="step"><div class="n">02 / TRIAGE</div><h3>Prove exploitability</h3><p>Each finding is checked in context, for example whether it is reachable and who can read it. It gets a 0–100 risk score.</p></div>
+    <div class="step"><div class="n">03 / OWN</div><h3>Resolve the owner</h3><p>Findings are routed to a person, team and manager through your onboarding registry.</p></div>
+    <div class="step"><div class="n">04 / FIX</div><h3>Approve &amp; verify</h3><p>You approve the exact command, it runs with privilege escalation, and the agent re-scans to confirm the fix worked.</p></div>
+  </div>
+</div></section>
+
+<section id="console"><div class="wrap">
+  <div class="eyebrow">THE CONSOLE</div>
+  <h2>One screen for every finding, owner and fix.</h2>
+  <div class="mock">
+    <div class="mock-head">
+      <div class="kpi"><b style="color:var(--med)">62</b><span>POSTURE SCORE</span></div>
+      <div class="kpi"><b style="color:var(--high)">3</b><span>HIGH</span></div>
+      <div class="kpi"><b>7</b><span>EXPLOITABLE</span></div>
+      <div class="kpi"><b style="color:var(--g)">12</b><span>FIXED &amp; VERIFIED</span></div>
+    </div>
+    <div class="row h"><span>SEVERITY</span><span>RISK</span><span>FINDING</span><span>AGENT</span><span>OWNER</span></div>
+    <div class="row"><span class="sev" style="background:var(--crit)">CRITICAL</span><span>100</span><span>Process running from a temp directory</span><span class="m">Threat Hunter</span><span class="m">www-data · IT</span></div>
+    <div class="row"><span class="sev" style="background:var(--high)">HIGH</span><span>80</span><span>Privilege drift: jdoe has sudo</span><span class="m">Identity &amp; Access</span><span class="m">jdoe · SOC</span></div>
+    <div class="row"><span class="sev" style="background:var(--high)">HIGH</span><span>80</span><span>Host firewall is disabled</span><span class="m">Network Exposure</span><span class="m">root · IT</span></div>
+    <div class="row"><span class="sev" style="background:var(--med)">MEDIUM</span><span>55</span><span>Password authentication enabled</span><span class="m">SSH Hardening</span><span class="m">root · IT</span></div>
+    <div class="row"><span class="sev" style="background:var(--low)">LOW</span><span>10</span><span>Possible credential file: id_ed25519</span><span class="m">Secrets</span><span class="m">mlevi · Cyber</span></div>
+  </div>
+  <p class="sub" style="margin-top:14px;font-size:13px">Illustrative data.</p>
+</div></section>
+
+<section id="trust" style="background:var(--bg2);border-top:1px solid var(--line)"><div class="wrap">
+  <div class="eyebrow">GOVERNANCE BUILT IN</div>
+  <h2>Autonomy you can audit.</h2>
+  <div class="principles">
+    <div><b>// READ-ONLY BY DEFAULT</b><h3>Agents never change anything on their own</h3><p>Every fix shows the exact command first, and privileged actions require your password through polkit.</p></div>
+    <div><b>// FULL TRACE</b><h3>Every step is recorded</h3><p>Agent runs, findings, decisions and fixes are written to an append-only JSON audit log.</p></div>
+    <div><b>// STAYS ON YOUR MACHINE</b><h3>Offline and rule-based</h3><p>No cloud, no API keys, no telemetry. Your data never leaves the host.</p></div>
+  </div>
+</div></section>
+
+<section class="final" id="get"><div class="wrap">
+  <div class="eyebrow">GET STARTED</div>
+  <h2>Run your first scan in under a minute.</h2>
+  <p class="sub">Python 3 and GTK3 come preinstalled on Ubuntu, so there is nothing else to install.</p>
+  <a class="btn primary" href="https://github.com/sagigol04-afk/bastion">View on GitHub →</a><br>
+  <div class="install"><span>$</span> git clone https://github.com/sagigol04-afk/bastion<br><span>$</span> python3 bastion/bastion.py</div>
+</div></section>
+
+<footer><div class="wrap"><span>© 2026 Bastion. Open-source security agent harness.</span><span class="mono">built for blue teams</span></div></footer>
+
+<script>
+// ticker
+const items=["<b>NETWORK</b> 9 ports reachable","<b>SSH</b> PasswordAuthentication yes","<b>IDENTITY</b> privilege drift detected",
+"<b>SECRETS</b> world-readable key found","<b>HUNT</b> 42 failed logins from 10.0.0.7","<b>PATCH</b> 3 security updates pending",
+"<b>FIX</b> ufw enabled · verified ✓","<b>AUDIT</b> every action traced"];
+const t=document.getElementById("tick");t.innerHTML=[...items,...items].map(i=>`<span>${i}</span>`).join("");
+
+// live trace animation
+const lines=[
+ ["Network Exposure","Checking host firewall (ufw)"],["Network Exposure","Firewall is DISABLED","w"],
+ ["Network Exposure","9 port(s) reachable from the network"],["SSH Hardening","Parsing /etc/ssh/sshd_config"],
+ ["SSH Hardening","PasswordAuthentication yes → medium","w"],["Identity & Access","jdoe in sudo, onboarding grants: soc,vpn","w"],
+ ["Identity & Access","owner resolved → SOC · manager: dana"],["Remediation","approved: gpasswd -d jdoe sudo"],
+ ["Remediation","re-running Identity & Access…"],["Remediation","✓ verified fixed","ok"]];
+const term=document.getElementById("term");let i=0;
+function step(){
+  if(i>=lines.length){setTimeout(()=>{term.innerHTML="";i=0;step()},3500);return}
+  const [a,m,c]=lines[i++];const d=new Date().toTimeString().slice(0,8);
+  term.querySelector(".cursor")?.remove();
+  term.insertAdjacentHTML("beforeend",`<div><span class="ts">${d}</span> <span class="ag">[${a}]</span> <span class="${c||""}">${m}</span></div><span class="cursor"></span>`);
+  setTimeout(step,650+Math.random()*500);
+}
+step();
+</script>
+</body>
+</html>
